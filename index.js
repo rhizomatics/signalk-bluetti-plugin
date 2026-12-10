@@ -99,8 +99,8 @@ module.exports = function (app) {
   // whatever's already sitting in the default user directory. If `registersDir`
   // is overridden away from the default, models unique to that directory won't
   // appear here until the plugin restarts with the new setting saved.
-  const allModels = [...new Set([...builtins, ...(defaultUserDir ? yamlModelNames(defaultUserDir) : [])])].sort((a, b) =>
-    a.localeCompare(b),
+  const allModels = [...new Set([...builtins, ...(defaultUserDir ? yamlModelNames(defaultUserDir) : [])])].sort(
+    (a, b) => a.localeCompare(b),
   );
 
   // ── Plugin metadata ────────────────────────────────────────────────────
@@ -184,7 +184,8 @@ module.exports = function (app) {
             encryptionCsvPath: {
               type: "string",
               title: "Bluetti encryption CSV path (optional)",
-              description: "Path to the encrypted CSV file provided by Bluetti for your device. Leave blank for unencrypted devices.",
+              description:
+                "Path to the encrypted CSV file provided by Bluetti for your device. Leave blank for unencrypted devices.",
               default: findBluettiEncryptionCsvInHome(),
             },
             pollIntervalSeconds: {
@@ -267,7 +268,14 @@ module.exports = function (app) {
   // ── Start ──────────────────────────────────────────────────────────────
 
   plugin.start = function (options) {
-    let Scanner, BluettiDevice, BleManagerScanner, BleManagerDevice, loadRegisters, buildDelta, buildMetaDelta, readEncryptionKey;
+    let Scanner,
+      BluettiDevice,
+      BleManagerScanner,
+      BleManagerDevice,
+      loadRegisters,
+      buildDelta,
+      buildMetaDelta,
+      readEncryptionKey;
     try {
       Scanner = require("./lib/scanner");
       BluettiDevice = require("./lib/device");
@@ -289,7 +297,11 @@ module.exports = function (app) {
         "useBleManagerApi is enabled but this SignalK server has no BLE Manager API (requires >= 2.31.0) — falling back to direct BlueZ access.",
       );
     }
-    log(useBleManager ? "Using the SignalK BLE Manager API for Bluetooth access." : "Using direct BlueZ access for Bluetooth.");
+    log(
+      useBleManager
+        ? "Using the SignalK BLE Manager API for Bluetooth access."
+        : "Using direct BlueZ access for Bluetooth.",
+    );
 
     const userRegistersDir = options.registersDir || defaultUserDir;
     if (userRegistersDir) {
@@ -334,7 +346,8 @@ module.exports = function (app) {
         app.setPluginStatus(`Discovered: ${name} [${address}] — copy address into plugin config`);
       });
       scanner.on("scanComplete", (found) => {
-        if (found.length === 0) app.setPluginStatus("Scan complete — no Bluetti devices found nearby. Resuming shortly …");
+        if (found.length === 0)
+          app.setPluginStatus("Scan complete — no Bluetti devices found nearby. Resuming shortly …");
         discoveryRestTimer = setTimeout(() => {
           discoveryRestTimer = null;
           void scanner.startScan(DISCOVERY_SCAN_MS);
@@ -487,7 +500,16 @@ module.exports = function (app) {
     cfg,
     bleDevice,
     bleName,
-    { BluettiDevice, BleManagerDevice, useBleManager, loadRegisters, buildDelta, buildMetaDelta, readEncryptionKey, userRegistersDir },
+    {
+      BluettiDevice,
+      BleManagerDevice,
+      useBleManager,
+      loadRegisters,
+      buildDelta,
+      buildMetaDelta,
+      readEncryptionKey,
+      userRegistersDir,
+    },
   ) {
     const { address, name, encryptionCsvPath = "", pollIntervalSeconds = 10 } = cfg;
     const registerCache = new Map(); // last-known value per field_name, across polls — see buildDelta
@@ -578,7 +600,9 @@ module.exports = function (app) {
   // has passed — so a config save's restart doesn't connect while the old
   // session is still closing.
   plugin.stop = function () {
-    const stopping = activeDevices.map((d) => Promise.resolve(d.stop()).catch((err) => log(`Device stop failed: ${err.message}`)));
+    const stopping = activeDevices.map((d) =>
+      Promise.resolve(d.stop()).catch((err) => log(`Device stop failed: ${err.message}`)),
+    );
     activeDevices = [];
     if (waitingStatusTimer) {
       clearInterval(waitingStatusTimer);
