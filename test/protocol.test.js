@@ -2,7 +2,14 @@
 
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
-const { crc16, buildReadRequest, completeFrameLength, parseReadResponse, applyXor, groupRegisters } = require("../lib/protocol");
+const {
+  crc16,
+  buildReadRequest,
+  completeFrameLength,
+  parseReadResponse,
+  applyXor,
+  groupRegisters,
+} = require("../lib/protocol");
 
 // Independent CRC16/MODBUS (poly 0xA001, init 0xFFFF) reference implementation,
 // built via a precomputed lookup table rather than protocol.js's bit-loop, so

@@ -24,7 +24,9 @@ function listModels(dir) {
 }
 
 function listBuiltinModels() {
-  return [...new Set([...listModels(DEVICES_DIR), ...listModels(DEFAULT_USER_DEVICES_DIR)])].sort((a, b) => a.localeCompare(b));
+  return [...new Set([...listModels(DEVICES_DIR), ...listModels(DEFAULT_USER_DEVICES_DIR)])].sort((a, b) =>
+    a.localeCompare(b),
+  );
 }
 
 // One row per model, checking the custom directory before the bundled one so
@@ -188,7 +190,9 @@ function resolveRegistersArg(value) {
   }
   if (fs.existsSync(value)) return value;
   const builtins = listBuiltinModels();
-  throw new Error(`Device configuration not found: "${value}" (not a built-in model [${builtins.join(", ")}] or an existing file path)`);
+  throw new Error(
+    `Device configuration not found: "${value}" (not a built-in model [${builtins.join(", ")}] or an existing file path)`,
+  );
 }
 
 async function printDeviceSummary(bleDevice, mac) {
@@ -392,7 +396,9 @@ async function cmdDump(args) {
 
 async function cmdInfo(args) {
   if (!args.registers) {
-    console.error("Error: --registers <model|path> is required. Usage: bluetti-cli info [mac] --registers <model|path>");
+    console.error(
+      "Error: --registers <model|path> is required. Usage: bluetti-cli info [mac] --registers <model|path>",
+    );
     process.exitCode = 1;
     return;
   }

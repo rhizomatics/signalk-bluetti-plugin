@@ -74,17 +74,42 @@ describe("resolvePath", () => {
   });
 
   test("falls back to autoPath's keyword guess for an unrecognised field_name", () => {
-    assert.equal(resolvePath({ fieldName: "battery_weird_temp", signalkPath: "" }, "house"), "electrical.batteries.house.temperature");
-    assert.equal(resolvePath({ fieldName: "solar_extra_voltage", signalkPath: "" }, "house"), "electrical.solar.house.panelVoltage");
-    assert.equal(resolvePath({ fieldName: "ac_output_extra_current", signalkPath: "" }, "house"), "electrical.inverters.house.ac.current");
-    assert.equal(resolvePath({ fieldName: "charger_extra_voltage", signalkPath: "" }, "house"), "electrical.chargers.house.voltage");
-    assert.equal(resolvePath({ fieldName: "totally_unknown_thing", signalkPath: "" }, "house"), "electrical.house.totally_unknown_thing");
+    assert.equal(
+      resolvePath({ fieldName: "battery_weird_temp", signalkPath: "" }, "house"),
+      "electrical.batteries.house.temperature",
+    );
+    assert.equal(
+      resolvePath({ fieldName: "solar_extra_voltage", signalkPath: "" }, "house"),
+      "electrical.solar.house.panelVoltage",
+    );
+    assert.equal(
+      resolvePath({ fieldName: "ac_output_extra_current", signalkPath: "" }, "house"),
+      "electrical.inverters.house.ac.current",
+    );
+    assert.equal(
+      resolvePath({ fieldName: "charger_extra_voltage", signalkPath: "" }, "house"),
+      "electrical.chargers.house.voltage",
+    );
+    assert.equal(
+      resolvePath({ fieldName: "totally_unknown_thing", signalkPath: "" }, "house"),
+      "electrical.house.totally_unknown_thing",
+    );
   });
 });
 
 describe("buildDelta", () => {
   function field(fieldName, register, opts = {}) {
-    return { fieldName, register, count: 1, dataType: "uint16", scale: 1, offset: 0, unit: "", signalkPath: "", ...opts };
+    return {
+      fieldName,
+      register,
+      count: 1,
+      dataType: "uint16",
+      scale: 1,
+      offset: 0,
+      unit: "",
+      signalkPath: "",
+      ...opts,
+    };
   }
 
   test("returns null when nothing decodes", () => {
@@ -97,7 +122,9 @@ describe("buildDelta", () => {
     const delta = buildDelta(new Map([[100, 80]]), fields, "house", "src");
     assert.equal(delta.updates.length, 1);
     assert.equal(delta.updates[0].source.label, "src");
-    assert.deepEqual(delta.updates[0].values, [{ path: "electrical.batteries.house.capacity.stateOfCharge", value: 0.8 }]);
+    assert.deepEqual(delta.updates[0].values, [
+      { path: "electrical.batteries.house.capacity.stateOfCharge", value: 0.8 },
+    ]);
     assert.ok(delta.updates[0].timestamp);
   });
 
@@ -109,7 +136,10 @@ describe("buildDelta", () => {
 
   describe("derived AC charger current/voltage", () => {
     test("derives voltage and current from power+voltage across separate batch calls", () => {
-      const fields = [field("ac_input_power", 114, { unit: "W" }), field("ac_input_voltage", 115, { unit: "V", scale: 0.1 })];
+      const fields = [
+        field("ac_input_power", 114, { unit: "W" }),
+        field("ac_input_voltage", 115, { unit: "V", scale: 0.1 }),
+      ];
       const cache = new Map();
 
       // Batch 1: only power arrives
@@ -197,7 +227,17 @@ describe("buildDelta", () => {
 
 describe("buildMetaDelta", () => {
   function field(fieldName, opts = {}) {
-    return { fieldName, register: 1, count: 1, dataType: "uint16", scale: 1, offset: 0, unit: "", signalkPath: "", ...opts };
+    return {
+      fieldName,
+      register: 1,
+      count: 1,
+      dataType: "uint16",
+      scale: 1,
+      offset: 0,
+      unit: "",
+      signalkPath: "",
+      ...opts,
+    };
   }
 
   test("returns null when every published path is in the SignalK spec", () => {
@@ -232,7 +272,10 @@ describe("buildMetaDelta", () => {
   });
 
   test("matches a YAML path override that resolves to a non-spec path, once per path", () => {
-    const fields = [field("my_pv2_watts", { signalkPath: "electrical.solar.{name}.pv2.panelPower" }), field("pv_s2_power")];
+    const fields = [
+      field("my_pv2_watts", { signalkPath: "electrical.solar.{name}.pv2.panelPower" }),
+      field("pv_s2_power"),
+    ];
     const delta = buildMetaDelta(fields, "house", "src");
     assert.deepEqual(delta.updates[0].meta, [
       { path: "electrical.solar.house.pv2.panelPower", value: { units: "W", description: "Second PV string power" } },

@@ -147,7 +147,10 @@ describe("every bundled register map", () => {
         if (field.register === null) continue;
         for (let i = 0; i < field.count; i++) {
           const addr = field.register + i;
-          assert.ok(!claimed.has(addr), `${model}.yaml: register ${addr} claimed by both ${claimed.get(addr)} and ${field.fieldName}`);
+          assert.ok(
+            !claimed.has(addr),
+            `${model}.yaml: register ${addr} claimed by both ${claimed.get(addr)} and ${field.fieldName}`,
+          );
           claimed.set(addr, field.fieldName);
         }
       }
@@ -159,7 +162,10 @@ describe("every bundled register map", () => {
 
       assert.ok(values.size > 0, `${model}.yaml: no paths published`);
       for (const p of values.keys()) {
-        assert.ok(!/^electrical\.test\.[a-z0-9_]+$/.test(p), `${model}.yaml: field fell through to generic catch-all path ${p}`);
+        assert.ok(
+          !/^electrical\.test\.[a-z0-9_]+$/.test(p),
+          `${model}.yaml: field fell through to generic catch-all path ${p}`,
+        );
       }
     });
   }
