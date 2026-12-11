@@ -16,8 +16,8 @@ oxlint = "latest"
 description = "Start the shared signalk preview (a no-op if it's already running)"
 usage = 'flag "-o --open" help="Open the Admin UI in the browser once it is ready"'
 run = [
-    "incus start ${PREVIEW_INSTANCE:-signalk-preview} 2>/dev/null || true",
-    "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
+  "incus start ${PREVIEW_INSTANCE:-signalk-preview} 2>/dev/null || true",
+  "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
 ]
 
 [tasks.preview-stop]
@@ -28,9 +28,9 @@ run = "incus stop ${PREVIEW_INSTANCE:-signalk-preview}"
 usage = 'flag "-o --open" help="Open the Admin UI in the browser once it is ready"'
 description = "Check out this checkout's branch, as pushed, in the preview, install its deps, and restart signalk-server"
 run = [
-    "preview/remote.sh bash -c 'git fetch -q origin \"$0\" && git checkout -q -B \"$0\" FETCH_HEAD && npm install --omit=dev --no-audit --no-fund && git log --oneline -1' \"$(git branch --show-current)\"",
-    "incus restart ${PREVIEW_INSTANCE:-signalk-preview}",
-    "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
+  "preview/remote.sh bash -c 'git fetch -q origin \"$0\" && git checkout -q -B \"$0\" FETCH_HEAD && npm install --omit=dev --no-audit --no-fund && git log --oneline -1' \"$(git branch --show-current)\"",
+  "incus restart ${PREVIEW_INSTANCE:-signalk-preview}",
+  "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
 ]
 
 [tasks.preview-open]
@@ -40,6 +40,6 @@ run = "preview/open.sh"
 [tasks.preview-clean]
 description = "Stop the preview and delete all its signalk config/state (plugin checkouts are kept)"
 run = [
-    "incus exec ${PREVIEW_INSTANCE:-signalk-preview} -- find /home/node/.signalk -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +",
-    "incus restart ${PREVIEW_INSTANCE:-signalk-preview}",
+  "incus exec ${PREVIEW_INSTANCE:-signalk-preview} -- find /home/node/.signalk -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +",
+  "incus restart ${PREVIEW_INSTANCE:-signalk-preview}",
 ]
