@@ -4,6 +4,7 @@ support/
 dist/
 .cache/
 .venv/
+.vscode/settings.json
 
 # Logs
 logs
