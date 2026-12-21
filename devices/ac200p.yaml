@@ -8,7 +8,9 @@
 # a bare scalar (string/number) or { value, unit } for one that needs unit
 # conversion (e.g. total_capacity in Wh -> J). No verified nominal capacity
 # is bundled for most models — add a total_capacity constant yourself if you
-# know it, to enable the derived remaining-capacity calculation.
+# know it, to enable the derived remaining-capacity calculation, and the
+# battery's nominal_voltage too to publish capacity as a charge (see
+# docs/examples/model_definition.yaml).
 #
 
 fields:
@@ -85,5 +87,10 @@ constants:
   total_capacity:
     value: 2000
     unit: Wh
+  # Bluetti's AC200P spec: "2000Wh (50V, 40Ah)"
+  # https://www.bluettipower.com/products/ac200p-portable-power-station-2-000w-2-000wh
+  nominal_voltage:
+    value: 50
+    unit: V
   battery_manufacturer_name: Bluetti
   battery_manufacturer_model: AC200P

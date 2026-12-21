@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.3.0]
+
+- **Battery capacity** follows SignalK server `v2.38.0`, which defines `capacity.nominal` and `capacity.remaining` as a charge in coulombs ([signalk-server#3324](https://github.com/SignalK/signalk-server/pull/3324)). Until now the plugin sent energy in joules there, so since `v2.38.0` a 1,024Wh Elite 100 V2 showed as about 1,024Ah.
+  - Energy moves to `electrical.batteries.<name>.capacity.nominalEnergy` and `capacity.remainingEnergy` (J, with units metadata), for every model with a `total_capacity`
+  - `capacity.nominal` and `capacity.remaining` are now in coulombs, published only where the register map gives the battery's `nominal_voltage` from Bluetti's spec sheet: AC200P (50V) and Elite 100 V2 (51.2V)
+  - Displays, alarms or other plugins reading `capacity.nominal` or `capacity.remaining` as energy should switch to the `*Energy` paths
+  - Your own register maps can add a `nominal_voltage` constant to get the charge paths (see `docs/examples/model_definition.yaml`)
+
 ## [2.2.3]
 
 - **BLE Manager**: Revert cancel connection attempt on plugin stop

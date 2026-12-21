@@ -71,12 +71,14 @@ describe("devices/ac200p.yaml", () => {
     assert.equal(values.get("electrical.batteries.test.chemistry"), "LiFePO4");
     assert.equal(values.get("electrical.batteries.test.manufacturer.name"), "Bluetti");
     assert.equal(values.get("electrical.batteries.test.manufacturer.model"), "AC200P");
-    assert.equal(values.get("electrical.batteries.test.capacity.nominal"), 2000 * 3600);
+    assert.equal(values.get("electrical.batteries.test.capacity.nominalEnergy"), 2000 * 3600);
+    assert.equal(values.get("electrical.batteries.test.capacity.nominal"), 40 * 3600); // 40 Ah at 50 V, in C
   });
 
   test("derives remaining capacity from nominal x stateOfCharge", () => {
     assert.equal(values.get("electrical.batteries.test.capacity.stateOfCharge"), 0.8);
-    assert.equal(values.get("electrical.batteries.test.capacity.remaining"), 2000 * 3600 * 0.8);
+    assert.equal(values.get("electrical.batteries.test.capacity.remainingEnergy"), 2000 * 3600 * 0.8);
+    assert.equal(values.get("electrical.batteries.test.capacity.remaining"), 40 * 3600 * 0.8);
   });
 
   test("uses the real ac_input_current register rather than deriving it from power/voltage", () => {
@@ -103,7 +105,8 @@ describe("devices/el100v2.yaml", () => {
   test("publishes the fixed model facts", () => {
     assert.equal(values.get("electrical.batteries.test.chemistry"), "LiFePO4");
     assert.equal(values.get("electrical.batteries.test.manufacturer.model"), "Elite 100 V2");
-    assert.equal(values.get("electrical.batteries.test.capacity.nominal"), 1024 * 3600);
+    assert.equal(values.get("electrical.batteries.test.capacity.nominalEnergy"), 1024 * 3600);
+    assert.ok(Math.abs(values.get("electrical.batteries.test.capacity.nominal") - 20 * 3600) < 1e-6); // 20 Ah at 51.2 V, in C
   });
 
   test("uses the real ac_input_current register rather than deriving it from power/voltage", () => {
