@@ -31,7 +31,14 @@
 # battery_current, battery_power, battery_temperature, dc_input_power/voltage/current
 # (solar), ac_output_power/voltage/current/frequency (inverter), ac_input_power/
 # voltage/current/frequency (mains charger), time_remaining_minutes,
-# total_capacity, battery_chemistry, battery_manufacturer_name, battery_manufacturer_model.
+# total_capacity, nominal_voltage, battery_chemistry, battery_manufacturer_name,
+# battery_manufacturer_model.
+#
+# total_capacity (Wh or kWh) is published as energy on capacity.nominalEnergy,
+# and with the state of charge as capacity.remainingEnergy. SignalK's own
+# capacity.nominal and capacity.remaining are a charge (coulombs), so they're
+# only published when nominal_voltage, the battery's nominal voltage from the
+# manufacturer's spec sheet, is given as well.
 
 fields:
   battery_percent:
@@ -110,3 +117,6 @@ constants:
   total_capacity:
     value: 2000
     unit: Wh
+  nominal_voltage:
+    value: 50
+    unit: V

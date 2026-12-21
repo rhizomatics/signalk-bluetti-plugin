@@ -194,33 +194,44 @@ describe("buildDelta", () => {
     });
   });
 
-  describe("derived remaining capacity", () => {
-    test("computes remaining = nominal (J) x stateOfCharge, from battery_soc", () => {
-      const fields = [
-        field("total_capacity", null, { unit: "Wh", dataType: "const", count: 0, constantValue: 2000 }),
-        field("battery_soc", 100, { unit: "%" }),
-      ];
+  describe("derived capacity", () => {
+    const capacity = (wh) =>
+      field("total_capacity", null, { unit: "Wh", dataType: "const", count: 0, constantValue: wh });
+    const voltage = (v) => field("nominal_voltage", null, { unit: "V", dataType: "const", count: 0, constantValue: v });
+
+    test("publishes energy on nominalEnergy/remainingEnergy and charge on nominal/remaining with a nominal_voltage", () => {
+      const fields = [capacity(2000), voltage(50), field("battery_soc", 100, { unit: "%" })];
       const delta = buildDelta(new Map([[100, 80]]), fields, "house", "src", { cache: new Map() });
       const values = Object.fromEntries(delta.updates[0].values.map((v) => [v.path, v.value]));
-      assert.equal(values["electrical.batteries.house.capacity.nominal"], 2000 * 3600);
-      assert.equal(values["electrical.batteries.house.capacity.remaining"], 2000 * 3600 * 0.8);
+      assert.equal(values["electrical.batteries.house.capacity.nominalEnergy"], 2000 * 3600);
+      assert.equal(values["electrical.batteries.house.capacity.remainingEnergy"], 2000 * 3600 * 0.8);
+      assert.equal(values["electrical.batteries.house.capacity.nominal"], (2000 * 3600) / 50); // 40 Ah in C
+      assert.equal(values["electrical.batteries.house.capacity.remaining"], ((2000 * 3600) / 50) * 0.8);
     });
 
-    test("also works from battery_percent", () => {
-      const fields = [
-        field("total_capacity", null, { unit: "Wh", dataType: "const", count: 0, constantValue: 1024 }),
-        field("battery_percent", 100, { unit: "%" }),
-      ];
+    test("does not publish nominal_voltage under a path of its own", () => {
+      const fields = [capacity(2000), voltage(50)];
+      const delta = buildDelta(new Map(), fields, "house", "src", { cache: new Map() });
+      const values = delta.updates[0].values;
+      assert.ok(!values.some((v) => v.value === 50), JSON.stringify(values));
+    });
+
+    test("publishes energy only, never joules on the coulomb paths, without a nominal_voltage", () => {
+      const fields = [capacity(1024), field("battery_percent", 100, { unit: "%" })];
       const delta = buildDelta(new Map([[100, 90]]), fields, "house", "src", { cache: new Map() });
       const values = Object.fromEntries(delta.updates[0].values.map((v) => [v.path, v.value]));
-      assert.equal(values["electrical.batteries.house.capacity.remaining"], 1024 * 3600 * 0.9);
+      assert.equal(values["electrical.batteries.house.capacity.nominalEnergy"], 1024 * 3600);
+      assert.equal(values["electrical.batteries.house.capacity.remainingEnergy"], 1024 * 3600 * 0.9);
+      assert.ok(!("electrical.batteries.house.capacity.nominal" in values));
+      assert.ok(!("electrical.batteries.house.capacity.remaining" in values));
     });
 
-    test("is not published until state of charge is known", () => {
-      const fields = [field("total_capacity", null, { unit: "Wh", dataType: "const", count: 0, constantValue: 2000 })];
-      const delta = buildDelta(new Map(), fields, "house", "src", { cache: new Map() });
+    test("publishes no remaining capacity until state of charge is known", () => {
+      const delta = buildDelta(new Map(), [capacity(2000), voltage(50)], "house", "src", { cache: new Map() });
       const paths = delta.updates[0].values.map((v) => v.path);
+      assert.ok(paths.includes("electrical.batteries.house.capacity.nominal"));
       assert.ok(!paths.includes("electrical.batteries.house.capacity.remaining"));
+      assert.ok(!paths.includes("electrical.batteries.house.capacity.remainingEnergy"));
     });
   });
 });
@@ -254,6 +265,8 @@ describe("buildMetaDelta", () => {
       field("grid_p2_current"),
       field("ac_p3_power"),
       field("sm_p1_power"),
+      field("total_capacity"),
+      field("battery_soc"),
     ];
     const delta = buildMetaDelta(fields, "house", "src");
     assert.equal(delta.updates[0].source.label, "src");
@@ -267,6 +280,8 @@ describe("buildMetaDelta", () => {
       "electrical.chargers.house.L2.current": "A",
       "electrical.inverters.house.ac.L3.realPower": "W",
       "electrical.inverters.house.smartMeter.L1.power": "W",
+      "electrical.batteries.house.capacity.nominalEnergy": "J",
+      "electrical.batteries.house.capacity.remainingEnergy": "J",
     });
     for (const m of delta.updates[0].meta) assert.ok(m.value.description);
   });
@@ -287,7 +302,7 @@ describe("buildMetaDelta", () => {
     const path = require("path");
     const { loadRegisters } = require("../lib/register-loader");
     const dir = path.join(__dirname, "..", "devices");
-    const nonSpec = /\.(pv2|L[123]|smartMeter)\.|energyGeneratedTotal|controllerTemperature/;
+    const nonSpec = /\.(pv2|L[123]|smartMeter)\.|energyGeneratedTotal|controllerTemperature|Energy$/;
     for (const file of fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
       const fields = loadRegisters(path.join(dir, file));
       const published = fields.map((f) => resolvePath(f, "x")).filter((p) => nonSpec.test(p));

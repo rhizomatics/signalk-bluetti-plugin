@@ -123,6 +123,8 @@ node cli.js models
 
 ### Capacity figures show in Joules, how do I make it useful?
 
+Battery capacity is published two ways. `capacity.nominal` and `capacity.remaining` are a charge, in coulombs, as SignalK server `v2.38.0` and later defines them, and display as Ah. These need the battery's nominal voltage, so they're only published for models whose configuration has a `nominal_voltage` (AC200P and Elite 100 V2 so far). `capacity.nominalEnergy` and `capacity.remainingEnergy` are energy, in Joules, for every model with a known capacity, and are what the rest of this answer is about.
+
 SignalK stores all data in SI units rather than any customary units used anywhere, for example temperatures are all held in Kelvin and unit preferences allow them to be converted in the display to C or F.
 
 Unfortunately the default sets of preset unit preferences don't include the `energy` category used for capacity and more unfortunately as of SignalK v2.30.0 there's no easy way to override individual paths.
