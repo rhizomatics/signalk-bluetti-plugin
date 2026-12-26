@@ -1,33 +1,11 @@
-# CLAUDE.md
+# Architecture
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Commands
-
-```bash
-npm install              # install dependencies (requires Node.js with native addon support for @naugehyde/node-ble)
-node index.js            # run standalone (limited use — normally loaded by SignalK server)
-npm test                 # run the test suite (node:test, no extra deps)
-npm run test:coverage    # same, plus coverage report with 80% line/branch/function thresholds
-npm run lint             # oxlint
-npm run fmt:check        # oxfmt --check
-```
-
-There is no build step. The plugin is loaded by the SignalK server from `index.js`.
-
-Tests live in `test/*.test.js` and cover the deterministic core — `lib/protocol.js`, `lib/register-loader.js`, `lib/path-mapper.js`, `lib/encryption.js`, `lib/v2-encryption.js` — plus an end-to-end regression check against the real bundled `devices/*.yaml` files. `lib/device.js`, `lib/scanner.js`, `lib/ble-manager-device.js`, and `lib/ble-manager-scanner.js` are BLE-hardware integration glue and are excluded from the coverage target (`test:coverage`'s `--test-coverage-exclude`) rather than mocked. `lib/protocol-session.js` — the Modbus/V2-handshake state machine shared by both transports — is transport-agnostic and deterministic like the other core modules but currently has no dedicated tests of its own (inherited from when this logic lived inline in `lib/device.js`, itself untested for the same "BLE glue" reason); it's exercised indirectly by both device modules.
-
-To exercise the plugin locally, install it into a running SignalK server:
-
-```bash
-cd ~/.signalk/node_modules && ln -s /path/to/signalk-bluetti-plugin @rhizomatics/signalk-bluetti-plugin
-```
-
-## Architecture
+How the plugin works, and why it's built this way. Its scope and principles are in
+[design principles](design/design_principles.md).
 
 The plugin is a SignalK server plugin (CommonJS module exporting a factory function). `index.js` is the entry point; `lib/` contains the core logic split into focused modules.
 
-### Data flow
+## Data flow
 
 ```
 Scanner (BLE discovery)                      — or BleManagerScanner, see below
@@ -42,7 +20,7 @@ Scanner (BLE discovery)                      — or BleManagerScanner, see below
 
 SignalK paths are in the `electrical` domain, defined at https://github.com/SignalK/signalk-server/blob/26ab1992be465081590c06d4a039b2fa3082825e/packages/path-metadata/src/electrical.ts
 
-### Module responsibilities
+## Module responsibilities
 
 - **`index.js`** — Plugin lifecycle (`start`/`stop`), config schema, device orchestration. Lazy-requires all `lib/` modules inside `start()` so dependency load failures surface as plugin errors rather than crashes. Also resolves each device's register map: bundled `devices/*.yaml` first checked against the configurable custom directory (`registersDir` option, defaulting to `<SignalK home>/bluetti` via `app.config.configPath`) so a user's own file of the same name takes precedence, then falling back to the plugin's bundled copy; `mkdir -p`'s the custom directory on start so it always exists to drop files into. Picks between the two transports (node-ble vs BLE Manager API, see below) once at `start()` based on the `useBleManagerApi` option and whether `app.bleApi` exists, and passes the corresponding Scanner/Device pair down to `startDevice()`.
 
@@ -62,13 +40,13 @@ SignalK paths are in the `electrical` domain, defined at https://github.com/Sign
 
 - **`lib/path-mapper.js`** — Converts decoded values to SignalK SI units (°C→K, Wh→J, %→0–1 ratio). Resolves SignalK paths for a field in priority order: the YAML field's `path` key (override, only needed for a register the code doesn't recognise) → the `STANDARD_FIELD_PATHS` registry keyed by `field_name` (covers all the well-known Bluetti register names — this is what bundled register maps rely on, so they only need to list `field_name` + register info) → a best-effort keyword guess (`autoPath()`) as a last resort. Also derives values Bluetti doesn't report directly, using a per-device cache (`opts.cache`, owned by the caller) to remember each field's last-known value across polls/batches: AC-input current from power÷voltage (unless a real current register exists), DC-output-port current from power÷a register-map-supplied fixed voltage, and remaining battery capacity from nominal capacity × state of charge. Capacity is energy (`total_capacity`, J) on `capacity.nominalEnergy`/`remainingEnergy`, and a charge (C, as SignalK server 2.38.0 defines `capacity.nominal`/`remaining`) only where the register map has a `nominal_voltage` constant. Produces a SignalK delta object for `app.handleMessage()`. `buildMetaDelta()` produces the one-off `meta` delta (units + description) for the paths the plugin publishes outside the SignalK electrical schema (`NON_SPEC_PATH_METADATA`), which `index.js` sends on each device's first connect — add an entry there whenever a new non-spec path is added to `STANDARD_FIELD_PATHS`.
 
-### Register maps
+## Register maps
 
 YAML files in `devices/` are bundled with the plugin (see `docs/examples/model_definition.yaml` for an annotated template). Each entry under `fields:` describes one Modbus holding register (address, data type, scale/offset, unit); `constants:` holds fixed, non-register facts about the device (e.g. nominal capacity, chemistry, manufacturer info). `field_name` (the YAML key) should be one of the standard names `lib/path-mapper.js` recognises wherever possible, since the SignalK path is then resolved by the code; a field's `path` key is an override for exposing a register the code doesn't know about. The `{name}` placeholder in an explicit `path` is substituted with the per-device name from config.
 
 Users can also add their own YAML files — for a model this plugin doesn't bundle yet — to a configurable directory (index.js's `registersDir` option), which defaults to `<SignalK home>/bluetti` (e.g. `~/.signalk/bluetti`). Files there are checked before the bundled `devices/` dir, so a user's own file can override a built-in of the same name.
 
-### Encryption
+## Encryption
 
 Two unrelated schemes exist across Bluetti's device generations, both handled by `lib/protocol-session.js` (so identically for either transport):
 
@@ -76,7 +54,7 @@ Two unrelated schemes exist across Bluetti's device generations, both handled by
 
 - **V2 protocol** (EL100V2, EL30V2, PR100V2, PR30V2, ...) — these reject plaintext/XOR frames outright and require a real handshake: an ECDSA-signed ephemeral ECDH key exchange (secp256r1) bootstrapped by an AES-128-CBC "unsecure" key derived from a device-sent challenge, followed by AES-256-CBC for the session. Unlike the legacy scheme, this needs no per-device secret — it uses fixed constants common to all V2 devices. `lib/v2-encryption.js` implements the wire protocol and crypto (Node's built-in `crypto`, no new deps); `lib/protocol-session.js` detects it at runtime by waiting briefly after the transport subscribes for a spontaneous handshake CHALLENGE, falling back to the legacy/plain path if none arrives. Ported from the wire format documented by `Patrick762/bluetti-bt-lib`, itself based on `nhurman/bluetti_mqtt` — validated against a real EL100V2's captured CHALLENGE frame before use.
 
-### BLE transports
+## BLE transports
 
 The plugin can reach BLE hardware two ways, chosen once at `start()`:
 
