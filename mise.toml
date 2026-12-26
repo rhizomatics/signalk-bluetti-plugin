@@ -3,7 +3,9 @@
 minimum_release_age = "7d"
 
 [tools]
+"github:jdx/arbitre" = "latest"
 prek = "latest"
+shellcheck = "latest"
 gh = "latest"
 # Latest 22.x: the SignalK versions policy's minimum major
 node = "22"
