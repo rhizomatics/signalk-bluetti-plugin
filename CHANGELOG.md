@@ -2,30 +2,32 @@
 
 All notable changes to this plugin are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [2.3.0]
+## v2.3.0
 
-- **Battery capacity** follows SignalK server `v2.38.0`, which defines `capacity.nominal` and `capacity.remaining` as a charge in coulombs ([signalk-server#3324](https://github.com/SignalK/signalk-server/pull/3324)). Until now the plugin sent energy in joules there, so since `v2.38.0` a 1,024Wh Elite 100 V2 showed as about 1,024Ah.
+- **Battery capacity**
+  - Follows SignalK server `v2.38.0`, which defines `capacity.nominal` and `capacity.remaining` as a charge in coulombs ([signalk-server#3324](https://github.com/SignalK/signalk-server/pull/3324)).
+  - Until now the plugin sent energy in joules there, so since `v2.38.0` a 1,024Wh Elite 100 V2 showed as about 1,024Ah.
   - Energy moves to `electrical.batteries.<name>.capacity.nominalEnergy` and `capacity.remainingEnergy` (J, with units metadata), for every model with a `total_capacity`
   - `capacity.nominal` and `capacity.remaining` are now in coulombs, published only where the register map gives the battery's `nominal_voltage` from Bluetti's spec sheet: AC200P (50V) and Elite 100 V2 (51.2V)
   - Displays, alarms or other plugins reading `capacity.nominal` or `capacity.remaining` as energy should switch to the `*Energy` paths
   - Your own register maps can add a `nominal_voltage` constant to get the charge paths (see `docs/examples/model_definition.yaml`)
 
-## [2.2.3]
+## v2.2.3
 
 - **BLE Manager**: Revert cancel connection attempt on plugin stop
 
-## [2.2.2]
+## v2.2.2
 
 - **BLE Manager**: plugin stop cancels a connection attempt still in progress instead of waiting for it, so the device is free straight away for the restarted plugin (needs SignalK server `v2.34.0`+)
 - Recommend SignalK server `v2.35.0` as minimum for BLE Manager use, which adds clean plugin shutdown on server stop and on the admin UI's Restart button, on top of `v2.34.0`'s BLE fixes
 
-## [2.2.1]
+## v2.2.1
 
 - Publish units for the paths outside the SignalK spec (second PV string `pv2.*`, per-phase `L1`..`L3` charger/inverter/smart-meter values, `energyGeneratedTotal`, `controllerTemperature`), sent once per device at connect, so displays and unit conversion work for them
 - Plugin stop now waits (up to 5s) for each device to disconnect and release its GATT claim, so a config save no longer restarts the plugin while the old connection is still closing
 - Fix battery time remaining (`electrical.batteries.<name>.capacity.timeRemaining`), which was published in minutes where SignalK expects seconds, so it read 60 times too low (AC200P, AC50B, AC70, EL30V2, Handsfree 1)
 
-## [2.2.0]
+## v2.2.0
 
 - Device address is now picked from a dropdown of discovered Bluetti devices (including any the SignalK BLE Manager can see) instead of typed in
 - Recognise Bluetti units that advertise no BLE name, by PowerOak's manufacturer ID (3846) or the BLE Manager's "SHENZHEN POWEROAK NEWENER CO., LTD" vendor name
@@ -35,22 +37,22 @@ All notable changes to this plugin are documented here. Format loosely follows [
   - Recommend use of `v2.34.0` of SignalK as minimum, which has several important BLE fixes
   - Original direct mode remains working as an option to fall back to
 
-## [2.1.4]
+## v2.1.4
 
 - Release stale GATT claims on plugin start
   - Includes clearing status on BLE Manager if option to use that switched off and plugin restarts
 
-## [2.1.3]
+## v2.1.3
 
 - **Direct BlueZ connection**
   - Fix lifecycle listener when there's no bluetooth adaptor present
 
-## [2.1.2]
+## v2.1.2
 
 - **Direct BlueZ connection**
   - Fixed a permanent reconnect failure (`Connect error: interface not found in proxy object: org.bluez.Device1`) when using direct `bluez` access (the default) — BlueZ can forget an unpaired device it once knew about (e.g. after a `bluetoothd` restart, or its own cache eviction after a while out of range), and the plugin had no way to recover since it only scans once at startup. It now runs a short rediscovery scan when this happens, letting BlueZ relearn the device so the next reconnect attempt can succeed
 
-## [2.1.1]
+## v2.1.1
 
 - **BLE Manager**
   - BLE Manager default switched back to off
@@ -60,7 +62,7 @@ All notable changes to this plugin are documented here. Format loosely follows [
 - **Elite 100V2**
   - `ac_output_voltage` now publishes to `electrical.inverters.{name}.ac.lineNeutralVoltage` instead of the non-standard `ac.voltage`, so SignalK clients show it with a "V" unit like other voltages
 
-## [2.1.0]
+## v2.1.0
 
 - **BLE Manager**
   - This is now tested as stable, and using it means much less chance of interference between BLE plugins on the same server, so it is now the default option if enabled on the server
@@ -70,19 +72,19 @@ All notable changes to this plugin are documented here. Format loosely follows [
 - **Decimal Values**
   - All values now shown using same precision as offered by Bluetti, so volts/amps/watts/temperature will show with decimal places rather than as integers if the device supports that
 
-## [2.0.3]
+## v2.0.3
 
 - Attempts to auto-release now a previous stuck GATT claim when using the new BLE Manager on SignalK
 
-## [2.0.2]
+## v2.0.2
 
 - Fix for device not recognized when using the new BLE Manager option
 
-## [2.0.1]
+## v2.0.1
 
 - When using BLE Manager, repeat scans if no device found initially
 
-## [2.0.0]
+## v2.0.0
 
 - Optional support for SignalK server's new BLE Manager API
   - Requires SignalK Server version >= 2.31.0)
