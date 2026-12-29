@@ -30,3 +30,7 @@ jobs:
       # Replaces the plain `npm test` step with coverage + 80% thresholds
       # (the threshold CLI flags need Node >=22.8).
       coverage-command: npm run test:coverage
+      # Installs the packed plugin in a real server, and runs `npm run test:integration` against it, on each Node version
+      # above. The servers are the oldest one supported, which has no BLE Manager, and the latest (the same policy).
+      enable-signalk-integration: true
+      signalk-server-versions: '["2.28.0", "latest"]'
